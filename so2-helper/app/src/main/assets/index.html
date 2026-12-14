@@ -5,34 +5,60 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SO2 Helper</title>
 <style>
-:root{color-scheme:dark;--bg:#0b0c10;--panel:#161922;--line:#2c3040;--dim:#8d93a7;--acc:#3dff8b}
+:root{color-scheme:dark;--bg:#07080b;--line:rgba(255,255,255,.08);--text:#f3f1ea;--dim:#8e919c;--gold:#d9b878;--gold2:#f4dfae;--heat:#3dff8b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:#eceef4;font:15px/1.45 system-ui,sans-serif;padding:0 14px 84px}
-h1{font-size:20px;margin:14px 0}h2{font-size:16px;margin:0 0 8px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.big{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+body{margin:0 auto;max-width:640px;color:var(--text);font:15px/1.5 system-ui,sans-serif;padding:0 16px 104px;user-select:none}
+html{background:radial-gradient(120% 60% at 50% 0,#171a24 0,var(--bg) 70%) fixed var(--bg);min-height:100%}
+header{display:flex;align-items:baseline;justify-content:space-between;padding:20px 2px 16px}
+h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.22em}h1 em{font-style:normal;color:var(--gold)}
+header span{color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+h2{margin:0 0 12px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.card{background:linear-gradient(165deg,#171a23,#0f1117);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
 .dim{color:var(--dim);font-size:13px}
-button{font:inherit;color:inherit;background:#222634;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
-button.on{background:var(--acc);color:#03210f;border-color:var(--acc);font-weight:700}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}td+td{text-align:right;font-weight:600;padding-left:8px}
-canvas{width:100%;display:block;border-radius:10px;background:#07080b}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:10px;background:var(--panel);border-top:1px solid var(--line)}
-nav button{flex:1;padding:12px 4px;font-size:13px}
-ol{padding-left:20px;margin:6px 0}
+section{animation:in .18s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.gauge{position:relative;max-width:280px;margin:0 auto}
+.gauge svg{display:block;width:100%}
+.gauge circle{fill:none;stroke-width:12;stroke-linecap:round}
+#arc{stroke:var(--heat);transition:stroke-dashoffset .5s ease,stroke .3s}
+.gauge div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#temp{font-size:58px;font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.1}
+#advice{margin:4px 0 6px;text-align:center;font-size:17px;font-weight:700;color:var(--heat)}
+#info{text-align:center}
+button{font:inherit;font-weight:600;color:inherit;background:#1a1d27;border:1px solid var(--line);border-radius:14px;padding:11px 16px;transition:transform .1s}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+button.on{background:linear-gradient(135deg,var(--gold2),var(--gold) 60%,#b08d4f);color:#1d1608;border-color:transparent}
+#monitor{width:100%;padding:16px;letter-spacing:.04em;border-color:rgba(217,184,120,.45)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{flex:1 0 auto}
+table{width:100%;border-collapse:collapse}td{padding:10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td{color:var(--dim)}td+td{text-align:right;color:var(--text);font-weight:600;padding-left:12px;overflow-wrap:anywhere}
+tr:last-child td{border-bottom:0}
+canvas{width:100%;display:block;border-radius:14px;background:#08090d}
+ol{padding-left:20px;margin:0}li{margin-bottom:8px}
+nav{position:fixed;left:12px;right:12px;bottom:12px;max-width:616px;margin:0 auto;display:flex;gap:4px;padding:6px;background:#12141c;border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px;font-size:11px;background:none;border-color:transparent;color:var(--dim)}
+nav button.on{color:#1d1608}
+nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<h1>SO2 Helper</h1>
+<header><h1>SO2 <em>HELPER</em></h1><span>Standoff 2</span></header>
 
 <section id="heat">
   <div class="card">
-    <div class="dim">Датчик батареи</div>
-    <div class="big" id="temp">—</div>
-    <h2 id="advice">Читаю датчик…</h2>
+    <div class="gauge">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="86" stroke="#222632" stroke-dasharray="405 540" transform="rotate(135 100 100)"/>
+        <circle id="arc" cx="100" cy="100" r="86" stroke-dasharray="405 540" stroke-dashoffset="405" transform="rotate(135 100 100)"/>
+      </svg>
+      <div><span id="temp">—</span><span class="dim">батарея</span></div>
+    </div>
+    <div id="advice">Читаю датчик…</div>
     <div class="dim" id="info"></div>
   </div>
-  <div class="card"><h2>Последние 5 минут</h2><canvas id="graph" width="600" height="180"></canvas></div>
+  <div class="card"><h2 id="graphtitle">История нагрева</h2><canvas id="graph" width="720" height="200"></canvas></div>
   <div class="card">
     <button id="monitor">Следить во время игры</button>
     <p class="dim">Включите и переходите в Standoff 2: температура будет в шторке, при перегреве придёт уведомление. Температуру процессора Android не показывает, поэтому здесь батарея и системный статус перегрева.</p>
@@ -72,17 +98,17 @@ ol{padding-left:20px;margin:6px 0}
 </section>
 
 <nav id="nav">
-  <button data-tab="heat" class="on">Нагрев</button>
-  <button data-tab="settings">Настройки</button>
-  <button data-tab="cross">Прицелы</button>
-  <button data-tab="stretch">Растяг</button>
+  <button data-tab="heat" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg>Нагрев</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Настройки</button>
+  <button data-tab="cross"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Прицелы</button>
+  <button data-tab="stretch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>Растяг</button>
 </nav>
 
 <script>
 const $ = id => document.getElementById(id);
 const demo = { device: () => JSON.stringify({ brand: 'Xiaomi', model: 'Демо-устройство', soc: 'demo', android: '14', ram: 7.6, ghz: 3.0, hz: 120, w: 2400, h: 1080 }),
   heat: () => JSON.stringify({ temp: 38.4, thermal: 0, battery: 70, charging: false, level: 1, advice: 'Тепло: снимите чехол', monitor: false, max: 0 }),
-  monitor: () => {} };
+  history: () => '[]', monitor: () => {} };
 const api = window.Android || demo;
 const rows = list => list.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -98,57 +124,66 @@ function chips(box, names, active, pick) {
 }
 let tab = 'heat';
 $('nav').onclick = e => {
-  const t = e.target.dataset.tab;
+  const t = e.target.closest('button')?.dataset.tab;
   if (!t) return;
   tab = t;
   document.querySelectorAll('section').forEach(s => s.hidden = s.id !== t);
   [...$('nav').children].forEach(b => b.className = b.dataset.tab === t ? 'on' : '');
   scrollTo(0, 0);
+  if (t === 'heat') poll();
 };
 
 // ── Нагрев ──
-const history = [];
+const local = [];
 const colors = ['#3dff8b', '#ffd23d', '#ff8a3d', '#ff3d5a'];
 const status = ['нет', 'лёгкий', 'умеренный', 'сильный', 'критический', 'аварийный', 'выключение'];
-function drawGraph() {
+function drawGraph(list) {
   const g = $('graph').getContext('2d');
-  g.clearRect(0, 0, 600, 180);
+  const y = t => 190 - (Math.max(25, Math.min(50, t)) - 25) * 7.2;
+  g.clearRect(0, 0, 720, 200);
   g.font = '18px system-ui';
   [30, 40, 50].forEach(t => {
-    const y = 180 - (t - 25) * 6;
-    g.fillStyle = '#2c3040'; g.fillRect(0, y, 600, 1);
-    g.fillStyle = '#8d93a7'; g.fillText(t + '°', 4, y - 3);
+    g.fillStyle = '#20232e'; g.fillRect(44, y(t), 676, 1);
+    g.fillStyle = '#6d707b'; g.fillText(t + '°', 8, y(t) + 6);
   });
-  history.forEach((h, i) => {
-    g.fillStyle = colors[h.level];
-    const y = 180 - (Math.max(25, Math.min(55, h.temp)) - 25) * 6;
-    g.fillRect(i * 4, y, 3, 180 - y);
+  if (!list.length) return;
+  const step = 668 / Math.max(30, list.length - 1);
+  g.lineWidth = 4; g.lineCap = 'round';
+  list.forEach((p, i) => {
+    const prev = list[i - 1] || p;
+    g.strokeStyle = colors[p.level];
+    g.beginPath(); g.moveTo(48 + Math.max(0, i - 1) * step, y(prev.temp)); g.lineTo(48 + i * step + .1, y(p.temp)); g.stroke();
   });
 }
 function poll() {
   if (document.hidden) return;
   const h = JSON.parse(api.heat());
-  $('temp').textContent = h.temp === null ? '—' : h.temp.toFixed(1) + '°';
-  $('temp').style.color = colors[h.level];
+  const known = h.temp !== null;
+  $('temp').textContent = known ? h.temp.toFixed(1) + '°' : '—';
+  $('arc').style.strokeDashoffset = 405 * (1 - (known ? Math.max(0, Math.min(1, (h.temp - 25) / 25)) : 0));
+  document.documentElement.style.setProperty('--heat', colors[h.level]);
   $('advice').textContent = h.advice;
-  $('info').textContent = `Заряд ${h.battery}%${h.charging ? ', заряжается' : ''} · троттлинг: ${h.thermal < 0 ? 'не сообщается' : status[h.thermal]}${h.max ? ' · максимум за игру ' + h.max.toFixed(1) + '°' : ''}`;
+  $('info').textContent = `Заряд ${h.battery < 0 ? '—' : h.battery + '%'}${h.charging ? ', заряжается' : ''} · троттлинг: ${h.thermal < 0 ? 'не сообщается' : status[h.thermal] || '—'}${h.max ? ' · максимум за игру ' + h.max.toFixed(1) + '°' : ''}`;
   $('monitor').textContent = h.monitor ? 'Остановить слежение' : 'Следить во время игры';
   $('monitor').className = h.monitor ? 'on' : '';
   $('monitor').onclick = () => { api.monitor(!h.monitor); setTimeout(poll, 400); };
-  if (h.temp !== null && (!history.length || Date.now() - history[history.length - 1].at >= 1900)) {
-    history.push({ temp: h.temp, level: h.level, at: Date.now() });
-    if (history.length > 150) history.shift();
-    if (tab === 'heat') drawGraph();
+  if (known && (!local.length || Date.now() - local[local.length - 1].at >= 4900)) {
+    local.push({ temp: h.temp, level: h.level, at: Date.now() });
+    if (local.length > 360) local.shift();
   }
+  const session = JSON.parse(api.history());
+  $('graphtitle').textContent = session.length ? 'Нагрев за игру, до 30 минут' : 'Нагрев, пока приложение открыто';
+  if (tab === 'heat') drawGraph(session.length ? session : local);
 }
 setInterval(poll, 2000);
+document.addEventListener('visibilitychange', poll);
 poll();
 
 // ── Настройки ──
 const d = JSON.parse(api.device());
 $('device').innerHTML = rows([
   ['Модель', esc(`${d.brand} ${d.model}`)], ['Процессор', esc(d.soc) + (d.ghz ? `, до ${d.ghz.toFixed(2)} ГГц` : '')],
-  ['Память', `${Math.round(d.ram)} ГБ`], ['Экран', `${d.w}×${d.h}, ${d.hz} Гц`], ['Android', esc(d.android)]]);
+  ['Память', `${[2, 3, 4, 6, 8, 12, 16, 18, 24].find(n => n >= d.ram) || Math.round(d.ram)} ГБ`], ['Экран', `${d.w}×${d.h}, ${d.hz} Гц`], ['Android', esc(d.android)]]);
 const autoTier = d.ram >= 7 && (d.ghz >= 2.8 || !d.ghz) ? 2 : d.ram >= 5 && (d.ghz >= 2.0 || !d.ghz) ? 1 : 0;
 chips($('tiers'), ['Слабый', 'Средний', 'Мощный'], autoTier, tier => {
   const fps = d.hz >= 120 ? 120 : d.hz >= 90 ? 90 : 60;
@@ -203,7 +238,7 @@ chips($('ratios'), ratios.map(r => r[0]), 0, i => {
   const stretch = native / r;
   g.clearRect(0, 0, 600, 300);
   g.fillStyle = '#2f3138'; g.fillRect(0, 0, 600, 300);
-  g.fillStyle = '#3dff8b';
+  g.fillStyle = '#d9b878';
   g.beginPath(); g.ellipse(300, 150, 60 * stretch, 60, 0, 0, 7); g.fill();
   $('ratiotext').textContent = Math.abs(stretch - 1) < 0.03
     ? `${name} почти равно вашему экрану (${native.toFixed(2)}:1): растяга не будет.`

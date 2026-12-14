@@ -3,6 +3,7 @@ package com.flsiroee.so2helper;
 import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -12,6 +13,9 @@ import android.view.Display;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -54,13 +58,30 @@ public class MainActivity extends Activity {
         Display.Mode current = display().getMode();
         Display.Mode best = current;
         for (Display.Mode m : display().getSupportedModes()) {
-            if (m.getPhysicalWidth() == current.getPhysicalWidth() && m.getRefreshRate() > best.getRefreshRate()) {
+            if (m.getPhysicalWidth() == current.getPhysicalWidth()
+                    && m.getPhysicalHeight() == current.getPhysicalHeight()
+                    && m.getRefreshRate() > best.getRefreshRate()) {
                 best = m;
             }
         }
         WindowManager.LayoutParams params = getWindow().getAttributes();
         params.preferredDisplayModeId = best.getModeId();
         getWindow().setAttributes(params);
+    }
+
+    /** Запускает слежение только если уведомления разрешены: иначе предупреждение о перегреве не дойдёт. */
+    private void startMonitor() {
+        if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
+            Toast.makeText(this, "Включите уведомления для SO2 Helper в настройках телефона", Toast.LENGTH_LONG).show();
+            return;
+        }
+        MonitorService.clearHistory();
+        startForegroundService(new Intent(this, MonitorService.class));
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code == 1 && results.length > 0) startMonitor();
     }
 
     private static long cpuMaxKhz() {
@@ -119,19 +140,30 @@ public class MainActivity extends Activity {
             }
         }
 
+        @JavascriptInterface public String history() {
+            JSONArray list = new JSONArray();
+            for (float[] sample : MonitorService.history()) {
+                try {
+                    list.put(new JSONObject().put("temp", (double) sample[0]).put("level", (int) sample[1]));
+                } catch (JSONException ignored) {
+                    // Нечисловые значения не записываются, сюда попасть нельзя.
+                }
+            }
+            return list.toString();
+        }
+
         @JavascriptInterface public void monitor(boolean on) {
             runOnUiThread(() -> {
-                Intent service = new Intent(MainActivity.this, MonitorService.class);
                 if (!on) {
-                    stopService(service);
+                    stopService(new Intent(MainActivity.this, MonitorService.class));
                     return;
                 }
                 if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                         != PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+                    return;
                 }
-                MonitorService.maxTemp = 0;
-                startForegroundService(service);
+                startMonitor();
             });
         }
     }

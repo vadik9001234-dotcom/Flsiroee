@@ -47,6 +47,7 @@ final class Heat {
     }
 
     String advice() {
+        if (Float.isNaN(temp) && level == 0) return "Датчик не отвечает: нагрев неизвестен";
         String[] text = {"Нагрев в норме, кулер не нужен", "Тепло: снимите чехол",
                 "Желательно включить кулер", "Нужен кулер! Сделайте паузу"};
         return text[level] + (level >= 2 && charging ? " и отключите зарядку" : "");

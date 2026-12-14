@@ -8,7 +8,11 @@ android {
         minSdk 26
         targetSdk 34
         versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
-        versionName "1.0"
+        versionName "1.1"
+    }
+    lint {
+        textReport true
+        textOutput file("build/reports/lint-results-debug.txt")
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

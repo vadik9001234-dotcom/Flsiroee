@@ -12,10 +12,30 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 
+import java.util.ArrayDeque;
+
 /** Следит за нагревом, пока идёт игра: постоянное уведомление и сигнал, когда пора включать кулер. */
 public class MonitorService extends Service {
     static volatile boolean running = false;
     static volatile float maxTemp = 0;
+    /** Замеры за время слежения: {температура, уровень}. Раз в 5 секунд, не больше 30 минут. */
+    private static final ArrayDeque<float[]> history = new ArrayDeque<>();
+
+    static synchronized void clearHistory() {
+        history.clear();
+        maxTemp = 0;
+    }
+
+    static synchronized float[][] history() {
+        return history.toArray(new float[0][]);
+    }
+
+    private static synchronized void record(Heat h) {
+        if (Float.isNaN(h.temp)) return;
+        if (h.temp > maxTemp) maxTemp = h.temp;
+        history.addLast(new float[]{h.temp, h.level});
+        if (history.size() > 360) history.removeFirst();
+    }
 
     private static final String QUIET = "monitor";
     private static final String ALERT = "alert";
@@ -25,7 +45,7 @@ public class MonitorService extends Service {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             Heat h = Heat.read(MonitorService.this);
-            if (h.temp > maxTemp) maxTemp = h.temp;
+            record(h);
             NotificationManager nm = getSystemService(NotificationManager.class);
             nm.notify(1, build(QUIET, h));
             if (h.level >= 3 && !alerted) {
