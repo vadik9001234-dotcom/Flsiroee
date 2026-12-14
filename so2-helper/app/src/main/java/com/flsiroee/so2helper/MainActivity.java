@@ -2,10 +2,13 @@ package com.flsiroee.so2helper;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.app.ActivityManager;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.Settings;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
@@ -43,6 +46,8 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         web.onResume();
+        // Вернулись из настроек с выданным разрешением: сразу показываем индикатор.
+        if (Overlay.wanted(this) && !MonitorService.running) startMonitor();
     }
 
     @Override protected void onPause() {
@@ -82,6 +87,14 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code == 1 && results.length > 0) startMonitor();
+    }
+
+    private void open(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "Откройте настройки телефона вручную", Toast.LENGTH_LONG).show();
+        }
     }
 
     private static long cpuMaxKhz() {
@@ -134,6 +147,7 @@ public class MainActivity extends Activity {
                         .put("level", h.level)
                         .put("advice", h.advice())
                         .put("monitor", MonitorService.running)
+                        .put("overlay", MonitorService.running && Overlay.wanted(MainActivity.this))
                         .put("max", MonitorService.maxTemp)
                         .toString();
             } catch (JSONException e) {
@@ -151,6 +165,26 @@ public class MainActivity extends Activity {
                 }
             }
             return list.toString();
+        }
+
+        @JavascriptInterface public void overlay(boolean on) {
+            runOnUiThread(() -> {
+                Overlay.prefs(MainActivity.this).edit().putBoolean("on", on).apply();
+                if (on && !Settings.canDrawOverlays(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this, "Разрешите SO2 Helper показ поверх других приложений",
+                            Toast.LENGTH_LONG).show();
+                    open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:" + getPackageName())));
+                } else if (MonitorService.running) {
+                    startForegroundService(new Intent(MainActivity.this, MonitorService.class));
+                } else if (on) {
+                    startMonitor();
+                }
+            });
+        }
+
+        @JavascriptInterface public void displaySettings() {
+            runOnUiThread(() -> open(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));
         }
 
         @JavascriptInterface public void monitor(boolean on) {

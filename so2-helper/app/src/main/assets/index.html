@@ -68,6 +68,8 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;st
   <div class="card"><h2 id="graphtitle">История нагрева</h2><canvas id="graph" width="720" height="200"></canvas></div>
   <div class="card">
     <button id="monitor">Следить во время игры</button>
+    <button id="overlay" style="width:100%;margin-top:10px">Показывать поверх игры</button>
+    <p class="dim">Индикатор поверх экрана можно перетащить пальцем. Поставьте его подальше от кнопок игры. Показания — датчик батареи с шагом 0,1°.</p>
     <p class="dim">Включите и переходите в Standoff 2: замеры идут каждые 2 секунды, температура видна в шторке. Уведомление придёт, когда желательно включить кулер, и ещё раз при перегреве. Температуру процессора Android не показывает, поэтому здесь батарея и системный статус перегрева.</p>
   </div>
 </section>
@@ -100,6 +102,7 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;st
     <p class="dim" id="ratiotext"></p>
   </div>
   <div class="card" id="how"></div>
+  <div class="card"><button id="display" class="on" style="width:100%">Открыть настройки экрана</button></div>
   <div class="card"><h2>Важно</h2>
     <p>В самой игре растяга нет. Не ставьте «unlock»-программы, моды и не меняйте файлы игры: за это блокируют аккаунт. Меняйте только штатные настройки телефона. Есть они не на каждой модели.</p></div>
 </section>
@@ -126,7 +129,7 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;st
 const $ = id => document.getElementById(id);
 const demo = { device: () => JSON.stringify({ brand: 'Xiaomi', model: 'Демо-устройство', soc: 'demo', android: '14', ram: 7.6, ghz: 3.0, hz: 120, w: 2400, h: 1080 }),
   heat: () => JSON.stringify({ temp: 38.4, thermal: 0, battery: 70, charging: false, level: 1, advice: 'Тепло: снимите чехол', monitor: false, max: 0 }),
-  history: () => '[]', monitor: () => {} };
+  history: () => '[]', monitor: () => {}, overlay: () => {}, displaySettings: () => {} };
 const api = window.Android || demo;
 const rows = list => list.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -207,6 +210,9 @@ function poll() {
   $('info').textContent = `Заряд ${h.battery < 0 ? '—' : h.battery + '%'}${h.charging ? ', заряжается' : ''} · троттлинг: ${h.thermal < 0 ? 'не сообщается' : status[h.thermal] || '—'}${h.max ? ' · максимум за игру ' + h.max.toFixed(1) + '°' : ''}`;
   $('monitor').textContent = h.monitor ? 'Остановить слежение' : 'Следить во время игры';
   $('monitor').className = h.monitor ? 'on' : '';
+  $('overlay').textContent = h.overlay ? 'Убрать индикатор с экрана' : 'Показывать поверх игры';
+  $('overlay').className = h.overlay ? 'on' : '';
+  $('overlay').onclick = () => { api.overlay(!h.overlay); setTimeout(poll, 600); };
   $('monitor').onclick = () => { api.monitor(!h.monitor); setTimeout(poll, 400); };
   if (known && (!local.length || Date.now() - local[local.length - 1].at >= 1900)) {
     local.push({ temp: h.temp, level: h.level, at: Date.now() });
@@ -296,6 +302,8 @@ $('how').innerHTML = '<h2>Где искать</h2><ol>' + (xiaomi
   : brand === 'samsung'
   ? ['Настройки → Дисплей → Полноэкранные приложения → Standoff 2.', 'Или Game Booster.']
   : ['Настройки → Экран → соотношение сторон или полноэкранные приложения.', 'Или игровой центр вашего телефона.']).map(t => `<li>${t}</li>`).join('') + '</ol><p class="dim">После изменения полностью перезапустите игру и проверьте, не съехали ли кнопки.</p>';
+
+$('display').onclick = () => api.displaySettings();
 
 // ── Тир ──
 const ctx = $('range').getContext('2d');

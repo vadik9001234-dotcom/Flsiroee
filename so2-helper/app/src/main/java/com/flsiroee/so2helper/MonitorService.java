@@ -40,6 +40,7 @@ public class MonitorService extends Service {
     private static final String QUIET = "monitor";
     private static final String ALERT = "alert";
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private Overlay overlay;
     private int alerted = 0;  // самый высокий уровень, о котором уже предупредили
 
     private final Runnable tick = new Runnable() {
@@ -48,6 +49,7 @@ public class MonitorService extends Service {
             record(h);
             NotificationManager nm = getSystemService(NotificationManager.class);
             nm.notify(1, build(QUIET, h));
+            overlay.update(h);
             if (h.level >= 2 && h.level > alerted) {
                 alerted = h.level;
                 nm.cancel(2);
@@ -83,6 +85,7 @@ public class MonitorService extends Service {
         } else {
             startForeground(1, first);
         }
+        if (overlay == null) overlay = new Overlay(this);
         running = true;
         handler.removeCallbacks(tick);
         handler.post(tick);
@@ -92,6 +95,7 @@ public class MonitorService extends Service {
     @Override public void onDestroy() {
         running = false;
         handler.removeCallbacks(tick);
+        if (overlay != null) overlay.hide();
         getSystemService(NotificationManager.class).cancel(2);
     }
 
