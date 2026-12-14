@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SO2 Helper</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c10;--panel:#161922;--line:#2c3040;--dim:#8d93a7;--acc:#3dff8b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:#eceef4;font:15px/1.45 system-ui,sans-serif;padding:0 14px 84px}
+h1{font-size:20px;margin:14px 0}h2{font-size:16px;margin:0 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.big{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.dim{color:var(--dim);font-size:13px}
+button{font:inherit;color:inherit;background:#222634;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+button.on{background:var(--acc);color:#03210f;border-color:var(--acc);font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}td+td{text-align:right;font-weight:600;padding-left:8px}
+canvas{width:100%;display:block;border-radius:10px;background:#07080b}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:10px;background:var(--panel);border-top:1px solid var(--line)}
+nav button{flex:1;padding:12px 4px;font-size:13px}
+ol{padding-left:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<h1>SO2 Helper</h1>
+
+<section id="heat">
+  <div class="card">
+    <div class="dim">Датчик батареи</div>
+    <div class="big" id="temp">—</div>
+    <h2 id="advice">Читаю датчик…</h2>
+    <div class="dim" id="info"></div>
+  </div>
+  <div class="card"><h2>Последние 5 минут</h2><canvas id="graph" width="600" height="180"></canvas></div>
+  <div class="card">
+    <button id="monitor">Следить во время игры</button>
+    <p class="dim">Включите и переходите в Standoff 2: температура будет в шторке, при перегреве придёт уведомление. Температуру процессора Android не показывает, поэтому здесь батарея и системный статус перегрева.</p>
+  </div>
+</section>
+
+<section id="settings" hidden>
+  <div class="card"><h2>Ваше устройство</h2><table id="device"></table></div>
+  <div class="card">
+    <h2>Класс телефона</h2>
+    <div class="chips" id="tiers"></div>
+    <p class="dim">Определён по памяти и частоте процессора. Если игра тормозит, выберите класс ниже.</p>
+  </div>
+  <div class="card"><h2>Настройки в игре</h2><table id="rec"></table></div>
+  <div class="card" id="brandtips"></div>
+</section>
+
+<section id="cross" hidden>
+  <div class="card">
+    <canvas id="aim" width="600" height="340"></canvas>
+    <div class="chips" id="presets" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><h2>Перенесите в игру</h2><table id="values"></table>
+    <p class="dim">Это стартовые заготовки, а не прицелы конкретных игроков. Шкала в превью примерная: подгоните под свой экран.</p></div>
+</section>
+
+<section id="stretch" hidden>
+  <div class="card">
+    <h2>Растяг через настройки телефона</h2>
+    <div class="chips" id="ratios"></div>
+    <canvas id="screen" width="600" height="300" style="margin-top:10px"></canvas>
+    <p class="dim" id="ratiotext"></p>
+  </div>
+  <div class="card" id="how"></div>
+  <div class="card"><h2>Важно</h2>
+    <p>В самой игре растяга нет. Не ставьте «unlock»-программы, моды и не меняйте файлы игры: за это блокируют аккаунт. Меняйте только штатные настройки телефона. Есть они не на каждой модели.</p></div>
+</section>
+
+<nav id="nav">
+  <button data-tab="heat" class="on">Нагрев</button>
+  <button data-tab="settings">Настройки</button>
+  <button data-tab="cross">Прицелы</button>
+  <button data-tab="stretch">Растяг</button>
+</nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const demo = { device: () => JSON.stringify({ brand: 'Xiaomi', model: 'Демо-устройство', soc: 'demo', android: '14', ram: 7.6, ghz: 3.0, hz: 120, w: 2400, h: 1080 }),
+  heat: () => JSON.stringify({ temp: 38.4, thermal: 0, battery: 70, charging: false, level: 1, advice: 'Тепло: снимите чехол', monitor: false, max: 0 }),
+  monitor: () => {} };
+const api = window.Android || demo;
+const rows = list => list.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function chips(box, names, active, pick) {
+  box.innerHTML = '';
+  names.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.textContent = n; b.className = i === active ? 'on' : '';
+    b.onclick = () => { [...box.children].forEach(x => x.className = ''); b.className = 'on'; pick(i); };
+    box.appendChild(b);
+  });
+  pick(active);
+}
+let tab = 'heat';
+$('nav').onclick = e => {
+  const t = e.target.dataset.tab;
+  if (!t) return;
+  tab = t;
+  document.querySelectorAll('section').forEach(s => s.hidden = s.id !== t);
+  [...$('nav').children].forEach(b => b.className = b.dataset.tab === t ? 'on' : '');
+  scrollTo(0, 0);
+};
+
+// ── Нагрев ──
+const history = [];
+const colors = ['#3dff8b', '#ffd23d', '#ff8a3d', '#ff3d5a'];
+const status = ['нет', 'лёгкий', 'умеренный', 'сильный', 'критический', 'аварийный', 'выключение'];
+function drawGraph() {
+  const g = $('graph').getContext('2d');
+  g.clearRect(0, 0, 600, 180);
+  g.font = '18px system-ui';
+  [30, 40, 50].forEach(t => {
+    const y = 180 - (t - 25) * 6;
+    g.fillStyle = '#2c3040'; g.fillRect(0, y, 600, 1);
+    g.fillStyle = '#8d93a7'; g.fillText(t + '°', 4, y - 3);
+  });
+  history.forEach((h, i) => {
+    g.fillStyle = colors[h.level];
+    const y = 180 - (Math.max(25, Math.min(55, h.temp)) - 25) * 6;
+    g.fillRect(i * 4, y, 3, 180 - y);
+  });
+}
+function poll() {
+  if (document.hidden) return;
+  const h = JSON.parse(api.heat());
+  $('temp').textContent = h.temp === null ? '—' : h.temp.toFixed(1) + '°';
+  $('temp').style.color = colors[h.level];
+  $('advice').textContent = h.advice;
+  $('info').textContent = `Заряд ${h.battery}%${h.charging ? ', заряжается' : ''} · троттлинг: ${h.thermal < 0 ? 'не сообщается' : status[h.thermal]}${h.max ? ' · максимум за игру ' + h.max.toFixed(1) + '°' : ''}`;
+  $('monitor').textContent = h.monitor ? 'Остановить слежение' : 'Следить во время игры';
+  $('monitor').className = h.monitor ? 'on' : '';
+  $('monitor').onclick = () => { api.monitor(!h.monitor); setTimeout(poll, 400); };
+  if (h.temp !== null && (!history.length || Date.now() - history[history.length - 1].at >= 1900)) {
+    history.push({ temp: h.temp, level: h.level, at: Date.now() });
+    if (history.length > 150) history.shift();
+    if (tab === 'heat') drawGraph();
+  }
+}
+setInterval(poll, 2000);
+poll();
+
+// ── Настройки ──
+const d = JSON.parse(api.device());
+$('device').innerHTML = rows([
+  ['Модель', esc(`${d.brand} ${d.model}`)], ['Процессор', esc(d.soc) + (d.ghz ? `, до ${d.ghz.toFixed(2)} ГГц` : '')],
+  ['Память', `${Math.round(d.ram)} ГБ`], ['Экран', `${d.w}×${d.h}, ${d.hz} Гц`], ['Android', esc(d.android)]]);
+const autoTier = d.ram >= 7 && (d.ghz >= 2.8 || !d.ghz) ? 2 : d.ram >= 5 && (d.ghz >= 2.0 || !d.ghz) ? 1 : 0;
+chips($('tiers'), ['Слабый', 'Средний', 'Мощный'], autoTier, tier => {
+  const fps = d.hz >= 120 ? 120 : d.hz >= 90 ? 90 : 60;
+  $('rec').innerHTML = rows([
+    ['FPS (вкладка «Видео»)', tier === 0 ? 'максимум, что держится ровно' : `${fps}`],
+    ['Текстуры', ['минимум', 'средние', 'высокие'][tier]],
+    ['Шейдеры', ['минимум', 'минимум', 'средние'][tier]],
+    ['Сглаживание', tier === 2 ? 'выкл (или вкл, если FPS ровный)' : 'выкл'],
+    ['Анизотропная фильтрация', 'выкл'],
+    ['Разрешение', tier === 0 ? 'понизить, если есть лаги' : 'не менять'],
+    ['Счётчик FPS (вкладка «Игра»)', 'вкл'],
+    ['Чувствительность', 'начните с 2.0–2.8'],
+    ['Ускорение прицела', 'выкл']]);
+});
+const brand = d.brand.toLowerCase();
+const xiaomi = /xiaomi|redmi|poco/.test(brand);
+const tips = xiaomi
+  ? ['Добавьте игру в «Ускорение игр» (Game Turbo) и выберите режим производительности.', 'Для слежения за нагревом: настройки приложения SO2 Helper → Батарея → «Без ограничений».']
+  : brand === 'samsung'
+  ? ['Откройте Game Booster: выберите приоритет производительности.', 'Отключите для SO2 Helper режим сна в настройках батареи.']
+  : ['Включите игровой режим телефона, если он есть.', 'Разрешите SO2 Helper работать в фоне в настройках батареи.'];
+$('brandtips').innerHTML = `<h2>Для ${esc(d.brand)}</h2><ol>${tips.concat('Перед игрой закройте лишние приложения и не играйте на зарядке.').map(t => `<li>${t}</li>`).join('')}</ol>`;
+
+// ── Прицелы ──
+const aims = [
+  { name: 'Классика', len: 5, thick: 5, gap: 3, dot: 0, color: '#3dff8b', cn: 'зелёный' },
+  { name: 'С точкой', len: 4, thick: 5, gap: 3, dot: 3, color: '#3df6ff', cn: 'бирюзовый' },
+  { name: 'Только точка', len: 0, thick: 5, gap: 0, dot: 4, color: '#3dff8b', cn: 'зелёный' },
+  { name: 'Маленький', len: 4, thick: 5, gap: 2, dot: 0, color: '#ffffff', cn: 'белый' },
+  { name: 'Жирный', len: 5, thick: 7, gap: 3, dot: 2, color: '#ffe93d', cn: 'жёлтый' },
+  { name: 'Планшет', len: 7, thick: 6, gap: 4, dot: 0, color: '#3df6ff', cn: 'бирюзовый' }];
+chips($('presets'), aims.map(a => a.name), 0, i => {
+  const a = aims[i], g = $('aim').getContext('2d'), k = 5;
+  g.fillStyle = '#6b6a5c'; g.fillRect(0, 0, 600, 170);
+  g.fillStyle = '#2f3138'; g.fillRect(0, 170, 600, 170);
+  g.fillStyle = a.color;
+  const t = a.thick * 1.6, len = a.len * k, gap = a.gap * k;
+  if (len) {
+    g.fillRect(300 - gap - len, 170 - t / 2, len, t); g.fillRect(300 + gap, 170 - t / 2, len, t);
+    g.fillRect(300 - t / 2, 170 - gap - len, t, len); g.fillRect(300 - t / 2, 170 + gap, t, len);
+  }
+  if (a.dot) g.fillRect(300 - a.dot * 2, 170 - a.dot * 2, a.dot * 4, a.dot * 4);
+  $('values').innerHTML = rows([['Тип', 'статичный'], ['Цвет', a.cn], ['Длина', a.len], ['Толщина', a.thick],
+    ['Зазор', a.gap], ['Точка', a.dot || 'выкл']]);
+});
+
+// ── Растяг ──
+const ratios = [['18:9', 2], ['19.5:9', 19.5 / 9], ['20:9', 20 / 9], ['21:9', 21 / 9]];
+const native = d.w / d.h;
+chips($('ratios'), ratios.map(r => r[0]), 0, i => {
+  const [name, r] = ratios[i], g = $('screen').getContext('2d');
+  const stretch = native / r;
+  g.clearRect(0, 0, 600, 300);
+  g.fillStyle = '#2f3138'; g.fillRect(0, 0, 600, 300);
+  g.fillStyle = '#3dff8b';
+  g.beginPath(); g.ellipse(300, 150, 60 * stretch, 60, 0, 0, 7); g.fill();
+  $('ratiotext').textContent = Math.abs(stretch - 1) < 0.03
+    ? `${name} почти равно вашему экрану (${native.toFixed(2)}:1): растяга не будет.`
+    : stretch > 1 ? `Если телефон растянет ${name} на весь экран, модели станут шире примерно на ${Math.round((stretch - 1) * 100)}%. Обзор по бокам уменьшится.`
+    : `Формат ${name} шире вашего экрана: модели станут уже на ${Math.round((1 - stretch) * 100)}%. Для растяга выберите другой.`;
+});
+$('how').innerHTML = '<h2>Где искать</h2><ol>' + (xiaomi
+  ? ['Настройки → Экран → полноэкранный режим или соотношение сторон → Standoff 2.', 'Или Game Turbo → настройки игры.']
+  : brand === 'samsung'
+  ? ['Настройки → Дисплей → Полноэкранные приложения → Standoff 2.', 'Или Game Booster.']
+  : ['Настройки → Экран → соотношение сторон или полноэкранные приложения.', 'Или игровой центр вашего телефона.']).map(t => `<li>${t}</li>`).join('') + '</ol><p class="dim">После изменения полностью перезапустите игру и проверьте, не съехали ли кнопки.</p>';
+</script>
+</body>
+</html>
