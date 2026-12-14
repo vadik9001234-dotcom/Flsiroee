@@ -6,6 +6,7 @@ import android.content.IntentFilter;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.PowerManager;
+import android.os.SystemClock;
 
 /** Показания датчиков. Температура — датчик батареи; температуру процессора Android приложениям не отдаёт. */
 final class Heat {
@@ -13,9 +14,25 @@ final class Heat {
     final int thermal;     // статус троттлинга 0..6, -1 если Android старше 10
     final int battery;     // заряд, %
     final boolean charging;
+    final float headroom;  // нагрузка до сильного троттлинга: 1.0 = порог; NaN, если телефон не сообщает
     final int level;       // 0 норма, 1 тепло, 2 кулер желателен, 3 кулер нужен
 
-    private Heat(float temp, int thermal, int battery, boolean charging) {
+    private static float cachedHeadroom = Float.NaN;
+    private static long headroomAt = 0;
+
+    /** Android отвечает NaN на слишком частые запросы, поэтому спрашиваем не чаще раза в 5 секунд. */
+    private static synchronized float headroom(PowerManager pm) {
+        if (Build.VERSION.SDK_INT < 30) return Float.NaN;
+        long now = SystemClock.elapsedRealtime();
+        if (headroomAt == 0 || now - headroomAt >= 5000) {
+            headroomAt = now;
+            cachedHeadroom = pm.getThermalHeadroom(0);
+        }
+        return cachedHeadroom;
+    }
+
+    private Heat(float temp, int thermal, int battery, boolean charging, float headroom) {
+        this.headroom = headroom;
         this.temp = temp;
         this.thermal = thermal;
         this.battery = battery;
@@ -39,11 +56,13 @@ final class Heat {
             charging = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
         }
         int thermal = -1;
+        float headroom = Float.NaN;
         if (Build.VERSION.SDK_INT >= 29) {
             PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
             thermal = pm.getCurrentThermalStatus();
+            headroom = headroom(pm);
         }
-        return new Heat(temp, thermal, battery, charging);
+        return new Heat(temp, thermal, battery, charging, headroom);
     }
 
     String advice() {

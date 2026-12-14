@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
                 return new JSONObject()
                         .put("temp", Float.isNaN(h.temp) ? JSONObject.NULL : Double.valueOf(h.temp))
                         .put("thermal", h.thermal)
+                        .put("headroom", Float.isNaN(h.headroom) ? JSONObject.NULL : Double.valueOf(h.headroom))
                         .put("battery", h.battery)
                         .put("charging", h.charging)
                         .put("level", h.level)

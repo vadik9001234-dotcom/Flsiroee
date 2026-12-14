@@ -18,7 +18,7 @@ import java.util.ArrayDeque;
 public class MonitorService extends Service {
     static volatile boolean running = false;
     static volatile float maxTemp = 0;
-    /** Замеры за время слежения: {температура, уровень}. Раз в 5 секунд, не больше 30 минут. */
+    /** Замеры за время слежения: {температура, уровень}. Раз в 2 секунды, не больше 30 минут. */
     private static final ArrayDeque<float[]> history = new ArrayDeque<>();
 
     static synchronized void clearHistory() {
@@ -34,13 +34,13 @@ public class MonitorService extends Service {
         if (Float.isNaN(h.temp)) return;
         if (h.temp > maxTemp) maxTemp = h.temp;
         history.addLast(new float[]{h.temp, h.level});
-        if (history.size() > 360) history.removeFirst();
+        if (history.size() > 900) history.removeFirst();
     }
 
     private static final String QUIET = "monitor";
     private static final String ALERT = "alert";
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean alerted = false;
+    private int alerted = 0;  // самый высокий уровень, о котором уже предупредили
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -48,14 +48,15 @@ public class MonitorService extends Service {
             record(h);
             NotificationManager nm = getSystemService(NotificationManager.class);
             nm.notify(1, build(QUIET, h));
-            if (h.level >= 3 && !alerted) {
-                alerted = true;
+            if (h.level >= 2 && h.level > alerted) {
+                alerted = h.level;
+                nm.cancel(2);
                 nm.notify(2, build(ALERT, h));
             } else if (h.level <= 1) {
-                alerted = false;
+                alerted = 0;
                 nm.cancel(2);
             }
-            handler.postDelayed(this, 5000);
+            handler.postDelayed(this, 2000);
         }
     };
 

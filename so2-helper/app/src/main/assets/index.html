@@ -8,15 +8,16 @@
 :root{color-scheme:dark;--bg:#07080b;--line:rgba(255,255,255,.08);--text:#f3f1ea;--dim:#8e919c;--gold:#d9b878;--gold2:#f4dfae;--heat:#3dff8b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0 auto;max-width:640px;color:var(--text);font:15px/1.5 system-ui,sans-serif;padding:0 16px 104px;user-select:none}
-html{background:radial-gradient(120% 60% at 50% 0,#171a24 0,var(--bg) 70%) fixed var(--bg);min-height:100%}
+html{background:var(--bg);min-height:100%}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 40% at 8% 12%,rgba(217,184,120,.30),transparent 70%),radial-gradient(55% 38% at 96% 38%,rgba(96,110,255,.30),transparent 70%),radial-gradient(70% 45% at 20% 92%,rgba(40,200,170,.22),transparent 70%),var(--bg)}
 header{display:flex;align-items:baseline;justify-content:space-between;padding:20px 2px 16px}
 h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.22em}h1 em{font-style:normal;color:var(--gold)}
 header span{color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 h2{margin:0 0 12px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
-.card{background:linear-gradient(165deg,#171a23,#0f1117);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
+.card{background:linear-gradient(155deg,rgba(255,255,255,.11),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.13);border-radius:26px;padding:18px;margin-bottom:14px;box-shadow:0 14px 36px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.16)}
 .dim{color:var(--dim);font-size:13px}
-section{animation:in .18s ease-out}
-@keyframes in{from{opacity:0;transform:translateY(8px)}}
+section{animation:in .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(14px) scale(.985)}}
 .gauge{position:relative;max-width:280px;margin:0 auto}
 .gauge svg{display:block;width:100%}
 .gauge circle{fill:none;stroke-width:12;stroke-linecap:round}
@@ -25,7 +26,7 @@ section{animation:in .18s ease-out}
 #temp{font-size:58px;font-weight:200;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.1}
 #advice{margin:4px 0 6px;text-align:center;font-size:17px;font-weight:700;color:var(--heat)}
 #info{text-align:center}
-button{font:inherit;font-weight:600;color:inherit;background:#1a1d27;border:1px solid var(--line);border-radius:14px;padding:11px 16px;transition:transform .1s}
+button{font:inherit;font-weight:600;color:inherit;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:14px;padding:11px 16px;transition:transform .1s}
 button:active{transform:scale(.96)}
 button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 button.on{background:linear-gradient(135deg,var(--gold2),var(--gold) 60%,#b08d4f);color:#1d1608;border-color:transparent}
@@ -36,9 +37,14 @@ td{color:var(--dim)}td+td{text-align:right;color:var(--text);font-weight:600;pad
 tr:last-child td{border-bottom:0}
 canvas{width:100%;display:block;border-radius:14px;background:#08090d}
 ol{padding-left:20px;margin:0}li{margin-bottom:8px}
-nav{position:fixed;left:12px;right:12px;bottom:12px;max-width:616px;margin:0 auto;display:flex;gap:4px;padding:6px;background:#12141c;border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
+nav{position:fixed;left:12px;right:12px;bottom:12px;max-width:616px;margin:0 auto;display:flex;gap:4px;padding:6px;background:rgba(22,25,36,.72);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(255,255,255,.14);border-radius:26px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+#pill{position:absolute;top:6px;bottom:6px;left:6px;border-radius:18px;background:linear-gradient(135deg,var(--gold2),var(--gold) 60%,#b08d4f);transition:transform .32s cubic-bezier(.3,.9,.3,1)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stats div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.11);border-radius:18px;padding:12px 6px;text-align:center}
+.stats b{display:block;font-size:20px;font-weight:300;font-variant-numeric:tabular-nums}.stats span{font-size:11px;color:var(--dim)}
+#range{touch-action:none;margin-bottom:12px}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px;font-size:11px;background:none;border-color:transparent;color:var(--dim)}
-nav button.on{color:#1d1608}
+nav button{position:relative;border-radius:18px}nav button.on{background:none;color:#1d1608}
 nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -58,10 +64,11 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;st
     <div id="advice">Читаю датчик…</div>
     <div class="dim" id="info"></div>
   </div>
+  <div class="stats"><div><b id="stmax">—</b><span>максимум</span></div><div><b id="stdelta">—</b><span>нагрелся</span></div><div><b id="sthead">—</b><span>до троттлинга</span></div></div>
   <div class="card"><h2 id="graphtitle">История нагрева</h2><canvas id="graph" width="720" height="200"></canvas></div>
   <div class="card">
     <button id="monitor">Следить во время игры</button>
-    <p class="dim">Включите и переходите в Standoff 2: температура будет в шторке, при перегреве придёт уведомление. Температуру процессора Android не показывает, поэтому здесь батарея и системный статус перегрева.</p>
+    <p class="dim">Включите и переходите в Standoff 2: замеры идут каждые 2 секунды, температура видна в шторке. Уведомление придёт, когда желательно включить кулер, и ещё раз при перегреве. Температуру процессора Android не показывает, поэтому здесь батарея и системный статус перегрева.</p>
   </div>
 </section>
 
@@ -97,11 +104,22 @@ nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;st
     <p>В самой игре растяга нет. Не ставьте «unlock»-программы, моды и не меняйте файлы игры: за это блокируют аккаунт. Меняйте только штатные настройки телефона. Есть они не на каждой модели.</p></div>
 </section>
 
-<nav id="nav">
+<section id="aimtrain" hidden>
+  <div class="card">
+    <h2>Тир: раунд 30 секунд</h2>
+    <canvas id="range" width="720" height="820" aria-label="Поле тренировки: нажимайте на мишень"></canvas>
+    <div class="chips"><button id="start" class="on">Начать</button><button id="outline" class="on">Обводка зон</button></div>
+    <p class="dim">Мишени только внутри этого приложения. Голова 3 очка, тело 2, ноги 1. На саму игру тир не влияет.</p>
+  </div>
+  <div class="stats"><div><b id="score">0</b><span>очки</span></div><div><b id="acc">—</b><span>точность</span></div><div><b id="react">—</b><span>реакция, мс</span></div></div>
+</section>
+
+<nav id="nav"><i id="pill"></i>
   <button data-tab="heat" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg>Нагрев</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Настройки</button>
   <button data-tab="cross"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Прицелы</button>
   <button data-tab="stretch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>Растяг</button>
+  <button data-tab="aimtrain"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".5"/></svg>Тир</button>
 </nav>
 
 <script>
@@ -123,12 +141,35 @@ function chips(box, names, active, pick) {
   pick(active);
 }
 let tab = 'heat';
+function movePill() {
+  const b = $('nav').querySelector(`[data-tab="${tab}"]`);
+  $('pill').style.width = b.offsetWidth + 'px';
+  $('pill').style.transform = `translateX(${b.offsetLeft - 6}px)`;
+}
+addEventListener('resize', movePill);
+movePill();
+let shown = null, frame = 0;
+function showTemp(target) {
+  cancelAnimationFrame(frame);
+  if (target === null) { shown = null; $('temp').textContent = '—'; return; }
+  const from = shown === null ? 25 : shown, began = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - began) / 450);
+    shown = from + (target - from) * (1 - (1 - k) ** 3);
+    $('temp').textContent = shown.toFixed(1) + '°';
+    if (k < 1) frame = requestAnimationFrame(step);
+  };
+  step(began);
+}
 $('nav').onclick = e => {
   const t = e.target.closest('button')?.dataset.tab;
   if (!t) return;
   tab = t;
   document.querySelectorAll('section').forEach(s => s.hidden = s.id !== t);
-  [...$('nav').children].forEach(b => b.className = b.dataset.tab === t ? 'on' : '');
+  const buttons = [...$('nav').querySelectorAll('button')];
+  buttons.forEach(b => b.className = b.dataset.tab === t ? 'on' : '');
+  movePill();
+  if (t !== 'aimtrain') stopRound();
   scrollTo(0, 0);
   if (t === 'heat') poll();
 };
@@ -159,7 +200,7 @@ function poll() {
   if (document.hidden) return;
   const h = JSON.parse(api.heat());
   const known = h.temp !== null;
-  $('temp').textContent = known ? h.temp.toFixed(1) + '°' : '—';
+  showTemp(known ? h.temp : null);
   $('arc').style.strokeDashoffset = 405 * (1 - (known ? Math.max(0, Math.min(1, (h.temp - 25) / 25)) : 0));
   document.documentElement.style.setProperty('--heat', colors[h.level]);
   $('advice').textContent = h.advice;
@@ -167,13 +208,18 @@ function poll() {
   $('monitor').textContent = h.monitor ? 'Остановить слежение' : 'Следить во время игры';
   $('monitor').className = h.monitor ? 'on' : '';
   $('monitor').onclick = () => { api.monitor(!h.monitor); setTimeout(poll, 400); };
-  if (known && (!local.length || Date.now() - local[local.length - 1].at >= 4900)) {
+  if (known && (!local.length || Date.now() - local[local.length - 1].at >= 1900)) {
     local.push({ temp: h.temp, level: h.level, at: Date.now() });
-    if (local.length > 360) local.shift();
+    if (local.length > 900) local.shift();
   }
   const session = JSON.parse(api.history());
   $('graphtitle').textContent = session.length ? 'Нагрев за игру, до 30 минут' : 'Нагрев, пока приложение открыто';
   if (tab === 'heat') drawGraph(session.length ? session : local);
+  const data = session.length ? session : local;
+  const delta = data.length > 1 ? data[data.length - 1].temp - data[0].temp : null;
+  $('stmax').textContent = data.length ? Math.max(...data.map(p => p.temp)).toFixed(1) + '°' : '—';
+  $('stdelta').textContent = delta === null ? '—' : (delta > 0 ? '+' : '') + delta.toFixed(1) + '°';
+  $('sthead').textContent = typeof h.headroom === 'number' ? Math.max(0, Math.round((1 - h.headroom) * 100)) + '%' : '—';
 }
 setInterval(poll, 2000);
 document.addEventListener('visibilitychange', poll);
@@ -250,6 +296,69 @@ $('how').innerHTML = '<h2>Где искать</h2><ol>' + (xiaomi
   : brand === 'samsung'
   ? ['Настройки → Дисплей → Полноэкранные приложения → Standoff 2.', 'Или Game Booster.']
   : ['Настройки → Экран → соотношение сторон или полноэкранные приложения.', 'Или игровой центр вашего телефона.']).map(t => `<li>${t}</li>`).join('') + '</ol><p class="dim">После изменения полностью перезапустите игру и проверьте, не съехали ли кнопки.</p>';
+
+// ── Тир ──
+const ctx = $('range').getContext('2d');
+let round = null, outlines = true, ticker = 0;
+const zones = t => [
+  { name: 'Голова', pts: 3, color: '#ff3d5a', x: t.x - 22 * t.s, y: t.y, w: 44 * t.s, h: 48 * t.s },
+  { name: 'Тело', pts: 2, color: '#ffd23d', x: t.x - 40 * t.s, y: t.y + 52 * t.s, w: 80 * t.s, h: 110 * t.s },
+  { name: 'Ноги', pts: 1, color: '#3dff8b', x: t.x - 34 * t.s, y: t.y + 166 * t.s, w: 68 * t.s, h: 100 * t.s }];
+function spawn() {
+  const s = .7 + Math.random() * .8;
+  return { s, x: 60 * s + Math.random() * (720 - 120 * s), y: 20 + Math.random() * (780 - 270 * s), born: performance.now() };
+}
+function drawRange(message) {
+  ctx.clearRect(0, 0, 720, 820);
+  if (round && !message) zones(round.target).forEach(z => {
+    ctx.fillStyle = '#525a70';
+    ctx.beginPath();
+    if (z.pts === 3) ctx.ellipse(z.x + z.w / 2, z.y + z.h / 2, z.w / 2, z.h / 2, 0, 0, 7);
+    else ctx.roundRect(z.x, z.y, z.w, z.h, 14 * round.target.s);
+    ctx.fill();
+    if (outlines) { ctx.strokeStyle = z.color; ctx.lineWidth = 3; ctx.strokeRect(z.x, z.y, z.w, z.h); }
+  });
+  ctx.fillStyle = '#f3f1ea'; ctx.textAlign = 'center';
+  ctx.font = '30px system-ui';
+  if (message) ctx.fillText(message, 360, 410);
+  else if (round) ctx.fillText(Math.ceil((round.end - performance.now()) / 1000) + ' с', 660, 44);
+}
+function stats() {
+  $('score').textContent = round.score;
+  $('acc').textContent = round.shots ? Math.round(round.hits / round.shots * 100) + '%' : '—';
+  $('react').textContent = round.hits ? Math.round(round.time / round.hits) : '—';
+}
+function stopRound() {
+  if (!ticker) return;
+  clearInterval(ticker); ticker = 0;
+  $('start').textContent = 'Начать';
+  drawRange(`Раунд окончен: ${round.score} очков`);
+}
+$('start').onclick = () => {
+  if (ticker) return stopRound();
+  round = { target: spawn(), score: 0, shots: 0, hits: 0, time: 0, end: performance.now() + 30000 };
+  $('start').textContent = 'Стоп';
+  stats(); drawRange();
+  ticker = setInterval(() => performance.now() >= round.end ? stopRound() : drawRange(), 200);
+};
+$('range').onpointerdown = e => {
+  if (!ticker || performance.now() >= round.end) return;
+  const r = $('range').getBoundingClientRect();
+  const x = (e.clientX - r.left) * 720 / r.width, y = (e.clientY - r.top) * 820 / r.height;
+  round.shots++;
+  const hit = zones(round.target).find(z => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
+  if (hit) {
+    round.hits++; round.score += hit.pts; round.time += performance.now() - round.target.born;
+    round.target = spawn();
+  }
+  stats(); drawRange();
+};
+$('outline').onclick = () => {
+  outlines = !outlines;
+  $('outline').className = outlines ? 'on' : '';
+  if (ticker) drawRange();
+};
+drawRange('Нажмите «Начать»');
 </script>
 </body>
 </html>
